@@ -1,0 +1,85 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+local KILL_AURA_RANGE = 15
+local AUTO_EAT_HEALTH = 50
+
+local function getCharacter()
+	return player.Character or player.CharacterAdded:Wait()
+end
+
+local function getHumanoid()
+	local char = getCharacter()
+	return char:FindFirstChildOfClass("Humanoid")
+end
+
+-- UI check
+task.spawn(function()
+	local gui = player:WaitForChild("PlayerGui")
+	local master = gui:FindFirstChild("MasterWindowUI")
+
+	if master then
+		print("MasterWindowUI found")
+		print("Hearts:", master:FindFirstChild("Hearts"))
+		print("Slots:", master:FindFirstChild("Slots"))
+	else
+		warn("MasterWindowUI NOT found")
+	end
+end)
+
+-- Kill aura
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+
+		local char = getCharacter()
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+
+		if hrp then
+			for _, plr in pairs(Players:GetPlayers()) do
+				if plr ~= player and plr.Character then
+					local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+					local root = plr.Character:FindFirstChild("HumanoidRootPart")
+
+					if hum and root then
+						local dist = (hrp.Position - root.Position).Magnitude
+						if dist <= KILL_AURA_RANGE then
+							hum:TakeDamage(10)
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- Auto eat (simple tool check)
+task.spawn(function()
+	while true do
+		task.wait(1)
+
+		local hum = getHumanoid()
+		if hum and hum.Health <= AUTO_EAT_HEALTH then
+			for _, tool in pairs(player.Backpack:GetChildren()) do
+				if tool:IsA("Tool") then
+					if string.find(string.lower(tool.Name), "food") then
+						hum:EquipTool(tool)
+						tool:Activate()
+						break
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- No fall damage
+RunService.Heartbeat:Connect(function()
+	local char = getCharacter()
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+
+	if hrp and hrp.Velocity.Y < -80 then
+		hrp.Velocity = Vector3.new(hrp.Velocity.X, -10, hrp.Velocity.Z)
+	end
+end)
